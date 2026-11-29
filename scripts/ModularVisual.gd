@@ -340,20 +340,22 @@ func _refresh_cloak_sparkles(enabled: bool) -> void:
         cloak_particles.local_coords = true
         cloak_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
         var points := PackedVector3Array()
-        # Sample real cape vertices so the effect originates on its surface.
-        for surface in cape.mesh.get_surface_count():
-            var vertices: PackedVector3Array = cape.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
-            var stride := maxi(1, int(vertices.size()/96.0))
-            for i in range(0, vertices.size(), stride):
-                points.append(vertices[i])
-        if points.is_empty():
-            points.append(cape.mesh.get_aabb().get_center())
+        # The imported skinned cape has its own bind-space transform.
+        # Emit in normalized character-root space instead, independent of cape bones.
+        # Six evenly distributed elliptical rings surround the body at all angles.
+        for ring in range(6):
+            var fraction: float = float(ring) / 5.0
+            var y: float = lerpf(TARGET_HEIGHT * 0.20, TARGET_HEIGHT * 0.98, fraction)
+            var radius: float = lerpf(TARGET_HEIGHT * 0.32, TARGET_HEIGHT * 0.27, fraction)
+            for step in range(24):
+                var angle: float = TAU * (float(step) / 24.0 + float(ring % 2) / 48.0)
+                points.append(Vector3(cos(angle) * radius, y, sin(angle) * radius * 0.90))
         cloak_particles.emission_points = points
-        cloak_particles.direction = Vector3(0.0, -0.35, -1.0)
-        cloak_particles.spread = 24.0
-        cloak_particles.gravity = Vector3(0.0, 0.025, 0.0)
-        cloak_particles.initial_velocity_min = 0.035
-        cloak_particles.initial_velocity_max = 0.13
+        cloak_particles.direction = Vector3.UP
+        cloak_particles.spread = 180.0
+        cloak_particles.gravity = Vector3.ZERO
+        cloak_particles.initial_velocity_min = 0.012
+        cloak_particles.initial_velocity_max = 0.038
         cloak_particles.scale_amount_min = 0.45
         cloak_particles.scale_amount_max = 1.2
         var ramp := Gradient.new()
@@ -376,10 +378,11 @@ func _refresh_cloak_sparkles(enabled: bool) -> void:
         mat.vertex_color_use_as_albedo = true
         mat.albedo_texture = ImageTexture.create_from_image(image)
         var quad := QuadMesh.new()
-        quad.size = Vector2(0.033,0.033)
+        quad.size = Vector2(0.018,0.018)
         quad.material = mat
         cloak_particles.mesh = quad
-        cape.add_child(cloak_particles)
+        add_child(cloak_particles)
+        cloak_particles.transform = Transform3D.IDENTITY
     if not cloak_particles.emitting:
         cloak_particles.visible = true
         cloak_particles.restart()

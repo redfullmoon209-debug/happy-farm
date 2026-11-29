@@ -29,6 +29,23 @@ func run() -> void:
                 errors.append("Not visible "+id)
         if v.cloak_particles == null or not v.cloak_particles.emitting:
             errors.append("Cloak VFX not active")
+        else:
+            if v.cloak_particles.get_parent() != v or v.cloak_particles.position.length() > 0.001:
+                errors.append("Cloak VFX must use character-root coordinates")
+            var points: PackedVector3Array = v.cloak_particles.emission_points
+            if points.size() != 144:
+                errors.append("Cloak VFX emission ring count")
+            var center := Vector3.ZERO
+            for point in points:
+                center += point
+                if point.y < 0.17 or point.y > 0.90 or Vector2(point.x, point.z).length() > 0.31:
+                    errors.append("Cloak particle outside body envelope")
+            if not points.is_empty():
+                center /= float(points.size())
+                if absf(center.x) > 0.001 or absf(center.z) > 0.001:
+                    errors.append("Cloak particle distribution is not centered")
+            if not v.cloak_particles.local_coords or v.cloak_particles.spread < 179.0:
+                errors.append("Cloak particle motion must follow avatar in all directions")
         var owned := {}
         for id in worn.values(): owned[id]=1
         if Catalog.restore_equipped(worn,owned,"female") != worn:

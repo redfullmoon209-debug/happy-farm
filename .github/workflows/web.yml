@@ -119,6 +119,8 @@ jobs:
       - name: Verify modular wardrobes in the game engine
         run: |
           XDG_DATA_HOME="$(mktemp -d)" ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script res://tools/test_modular_wardrobe.gd
+      - name: Verify female outfit and centered cloak sparkle positions
+        run: XDG_DATA_HOME="$(mktemp -d)" ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script res://tools/test_female_wardrobe_v2.gd
       - name: Export web
         run: |
           set -o pipefail
