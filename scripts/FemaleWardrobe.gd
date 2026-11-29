@@ -1,6 +1,15 @@
 extends RefCounted
 
 const ITEMS = {
+    "gear_darkcloak_back": {"gender": "female", "set": "darkcloak", "slot": "back", "mesh": "Back_DarkCloak", "name": "ผ้าคลุมทมิฬ", "price": 0},
+    "gear_darkrune_headwear": {"gender": "female", "set": "darkrune", "slot": "headwear", "mesh": "F_DarkRune_Head", "name": "เครื่องประดับเกราะทมิฬ", "price": 0},
+    "gear_darkrune_top": {"gender": "female", "set": "darkrune", "slot": "top", "mesh": "F_DarkRune_Shirt", "name": "เสื้อเกราะทมิฬ", "price": 0},
+    "gear_darkrune_gloves": {"gender": "female", "set": "darkrune", "slot": "gloves", "mesh": "F_DarkRune_Gloves", "name": "ถุงมือเกราะทมิฬ", "price": 0},
+    "gear_darkrune_bottom": {"gender": "female", "set": "darkrune", "slot": "bottom", "mesh": "F_DarkRune_Pants", "name": "กางเกง/กระโปรงเกราะทมิฬ", "price": 0},
+    "gear_darkrune_shoes": {"gender": "female", "set": "darkrune", "slot": "shoes", "mesh": "F_DarkRune_Boots", "name": "รองเท้าเกราะทมิฬ", "price": 0},
+    "gear_villager_top": {"gender": "female", "set": "villager", "slot": "top", "mesh": "F_Villager_Shirt", "name": "เสื้อชาวบ้าน", "price": 0},
+    "gear_villager_bottom": {"gender": "female", "set": "villager", "slot": "bottom", "mesh": "Villager_Pants", "name": "กางเกง/กระโปรงชาวบ้าน", "price": 0},
+    "gear_villager_shoes": {"gender": "female", "set": "villager", "slot": "shoes", "mesh": "F_Villager_Boots", "name": "รองเท้าชาวบ้าน", "price": 0},
     "female_orange_headwear": {"gender": "female", "set": "orange", "slot": "headwear", "mesh": "Female_Orange_Mic", "name": "Orange Mic", "price": 0},
     "female_orange_top": {"gender": "female", "set": "orange", "slot": "top", "mesh": "Female_Orange_Shirt", "name": "Orange Shirt", "price": 0},
     "female_orange_gloves": {"gender": "female", "set": "orange", "slot": "gloves", "mesh": "Female_Orange_Gloves", "name": "Orange Gloves", "price": 0},
