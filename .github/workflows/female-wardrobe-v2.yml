@@ -1,0 +1,45 @@
+name: Inspect female wardrobe uploads
+on:
+  push:
+    branches: [female-wardrobe-v2]
+    paths:
+      - '.github/workflows/female-wardrobe-v2.yml'
+      - 'tools/prepare_female_wardrobe.py'
+      - 'tools/inspect_female_wardrobe.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: female-wardrobe-v2
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract archives and import shared UI files
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y p7zip-full
+          python3 tools/prepare_female_wardrobe.py /tmp/farmflex-outfits.json
+      - name: Install Blender
+        run: |
+          curl -fLsS --retry 3 https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          echo /tmp/blender-4.2.0-linux-x64 >> "$GITHUB_PATH"
+      - name: Verify mesh names and geometry bounds
+        run: blender --background --python-exit-code 1 --python tools/inspect_female_wardrobe.py -- /tmp/farmflex-outfits.json
+      - name: Store inspected model manifest and icons on test branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/female_wardrobe_import_manifest.json assets/ui/wardrobe/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Extract shared outfit icons and record actual female FBX mesh layout'
+            git push origin HEAD:female-wardrobe-v2
+          fi
+      - name: Preserve inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: female-wardrobe-inspection
+          path: docs/female_wardrobe_import_manifest.json
