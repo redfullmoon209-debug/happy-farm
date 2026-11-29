@@ -136,9 +136,14 @@ for n in new["nodes"]:
     slot,reference,label=names[name]
     donor=old["meshes"][old_nodes[reference]["mesh"]]
     dp=[]; dj=[]; dw=[]
-    for p in donor["primitives"]:
-        at=p["attributes"]
-        dp.append(get_array(old,target,at["POSITION"])); dj.append(get_array(old,target,at["JOINTS_0"])); dw.append(get_array(old,target,at["WEIGHTS_0"]))
+    # Long villager garments extend below the torso, so use both torso and leg weights.
+    donor_names = [reference]
+    if slot in ("top","bottom"):
+        donor_names = [reference, "Starter_bottom" if slot=="top" else "Starter_top"]
+    for donor_name in donor_names:
+        for p in old["meshes"][old_nodes[donor_name]["mesh"]]["primitives"]:
+            at=p["attributes"]
+            dp.append(get_array(old,target,at["POSITION"])); dj.append(get_array(old,target,at["JOINTS_0"])); dw.append(get_array(old,target,at["WEIGHTS_0"]))
     positions=np.concatenate(dp); joints=np.concatenate(dj); weights=np.concatenate(dw)
     tree=KDTree(len(positions))
     for idx,pt in enumerate(positions): tree.insert(tuple(pt),idx)
