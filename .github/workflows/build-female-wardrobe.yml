@@ -1,0 +1,62 @@
+name: Build female wardrobe test
+on:
+  push:
+    branches: [female-wardrobe-v2]
+    paths: ['.github/workflows/build-female-wardrobe.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: female-wardrobe-v2
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract the verified source archives
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y p7zip-full
+          python3 tools/prepare_female_wardrobe.py /tmp/farmflex-outfits.json
+      - name: Install Blender
+        run: |
+          curl -fLsS --retry 3 https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          echo /tmp/blender-4.2.0-linux-x64 >> "$GITHUB_PATH"
+      - name: Import and bind female meshes, without touching male assets
+        run: |
+          set -euo pipefail
+          for style in F_Villager F_DarkRune Back_DarkCloak; do
+            blender --background --python-exit-code 1 --python tools/import_female_wardrobe_v2.py -- /tmp/farmflex-outfits.json "$style"
+          done
+      - name: Download Godot
+        run: |
+          curl -fLsS --retry 3 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot*
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Import resources and validate wardrobe
+        run: |
+          set -euo pipefail
+          GODOT=Godot_v4.4.1-stable_linux.x86_64
+          "$GODOT" --headless --path . --editor --import --quit 2>&1 | tee /tmp/import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:' /tmp/import.log; then exit 1; fi
+          "$GODOT" --headless --path . --script res://tools/test_female_wardrobe_v2.gd 2>&1 | tee /tmp/female.log
+          grep -F 'FEMALE WARDROBE V2 CHECK []' /tmp/female.log
+          "$GODOT" --headless --path . --script res://tools/test_modular_wardrobe.gd 2>&1 | tee /tmp/legacy.log
+          grep -F 'MODULAR CHECK []' /tmp/legacy.log
+      - name: Commit tested female assets on test branch only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/characters/modular/Female scripts/FemaleWardrobe.gd assets/ui/wardrobe
+          git diff --cached --quiet || git commit -m 'Import validated female Villager, DarkRune and independent DarkCloak assets'
+          git push origin HEAD:female-wardrobe-v2
+      - name: Preserve validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wardrobe-validation
+          path: /tmp/*.log
+          if-no-files-found: ignore
