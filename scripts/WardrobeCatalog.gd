@@ -2,7 +2,8 @@ extends RefCounted
 # Shared FarmFlex wardrobe catalog. Starter is the existing embedded BaseBody,
 # while Villager / Martial / Survival are independent equipment sets.
 const FEMALE = preload("res://scripts/FemaleWardrobe.gd")
-const SLOTS: Array[String] = ["headwear", "top", "gloves", "bottom", "shoes"]
+const BASE_SLOTS: Array[String] = ["headwear", "top", "gloves", "bottom", "shoes"]
+const SLOTS: Array[String] = ["headwear", "top", "gloves", "bottom", "shoes", "back"]
 const SETS: Dictionary = {
     "villager": {"th": "ชาวบ้าน", "en": "Villager"},
     "martial": {"th": "จอมยุทธ์", "en": "Martial"},
@@ -28,7 +29,7 @@ static func all_items() -> Dictionary:
     var items: Dictionary = {}
     for gender in ["female", "male"]:
         for set_id in ["villager", "martial", "survivor"]:
-            for slot in SLOTS:
+            for slot in BASE_SLOTS:
                 var id: String = item_id(gender, set_id, slot)
                 items[id] = {
                     "name": "%s%s (%s)" % [("ชุดเต็มตัว" if full_set(id) else str(PARTS[slot]["th"])), str(SETS[set_id]["th"]), "หญิง" if gender == "female" else "ชาย"],
@@ -85,7 +86,7 @@ static func wear(current: Dictionary, id: String, slot: String) -> Dictionary:
 
 static func restore_equipped(saved: Dictionary, owned: Dictionary, gender: String) -> Dictionary:
     var result := {}
-    for slot in ["bottom", "top", "shoes", "gloves", "headwear"]:
+    for slot in ["bottom", "top", "shoes", "gloves", "headwear", "back"]:
         var id := str(saved.get(slot, ""))
         if id.begins_with(gender + "_") and int(owned.get(id, 0)) > 0 and not mesh_name(id).is_empty():
             if id.ends_with("_" + slot) or (full_set(id) and slot in ["top","bottom"]):
@@ -114,3 +115,14 @@ static func shop_price(item_id: String) -> int:
     if not SET_BASE_PRICES.has(parts[1]) or not PART_PRICES.has(parts[2]):
         return -1
     return int(SET_BASE_PRICES[parts[1]]) + int(PART_PRICES[parts[2]])
+
+# Shared PNG artwork does not imply that a corresponding 3D model exists.
+static func icon_path(id: String) -> String:
+    var item: Dictionary = all_items().get(id, {})
+    var folders := {"villager":"Villager", "martial":"KungFu", "kungfu":"KungFu", "survivor":"OrangeSurvivor", "orange":"OrangeSurvivor", "black_red":"BlackRed", "pink":"Pink", "darkrune":"DarkRune"}
+    var labels := {"headwear":"Head", "top":"Shirt", "gloves":"Gloves", "bottom":"Pants", "shoes":"Boots"}
+    var folder: String = str(folders.get(str(item.get("set", "")), ""))
+    var label: String = str(labels.get(str(item.get("slot", "")), ""))
+    if folder.is_empty() or label.is_empty():
+        return ""
+    return "res://assets/ui/wardrobe/%s/UI_%s_%s.png" % [folder, folder, label]

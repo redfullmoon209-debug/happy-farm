@@ -5,7 +5,7 @@ const STRINGS: Dictionary = {
     "th": {
         "bag_title": "กระเป๋า",
         "headwear": "หมวก", "top": "เสื้อ", "gloves": "ถุงมือ",
-        "bottom": "กางเกง", "shoes": "รองเท้า",
+        "bottom": "กางเกง", "shoes": "รองเท้า", "back": "ผ้าคลุม",
         "gender_male": "ชาย", "gender_female": "หญิง",
         "gender": "เพศ", "farm_level": "ฟาร์ม Lv.", "xp": "EXP",
         "coins": "เหรียญ", "worn": "สวมใส่",
@@ -22,7 +22,7 @@ const STRINGS: Dictionary = {
     "en": {
         "bag_title": "Inventory",
         "headwear": "Head", "top": "Top", "gloves": "Glove",
-        "bottom": "Pants", "shoes": "Shoes",
+        "bottom": "Pants", "shoes": "Shoes", "back": "Back",
         "gender_male": "Male", "gender_female": "Female",
         "gender": "Gender", "farm_level": "Farm Lv.", "xp": "EXP",
         "coins": "Coins", "worn": "Equipped",

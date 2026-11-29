@@ -47,6 +47,7 @@ const USER_EQUIP_TOP: Texture2D = preload("res://assets/ui/pearl/icon_top.svg")
 const USER_EQUIP_GLOVE: Texture2D = preload("res://assets/ui/pearl/glove_single.svg")
 const USER_EQUIP_PANTS: Texture2D = preload("res://assets/ui/pearl/icon_pants.svg")
 const USER_EQUIP_SHOES: Texture2D = preload("res://assets/ui/pearl/icon_shoes.svg")
+const USER_EQUIP_BACK: Texture2D = preload("res://assets/ui/pearl/icon_back.svg")
 const ICON_GLOVE_SINGLE: Texture2D = preload("res://assets/ui/pearl/glove_single.svg")
 const THAI = preload("res://assets/Sarabun-Regular.ttf")
 const THAI_BOLD = preload("res://assets/Sarabun-SemiBold.ttf")
@@ -142,10 +143,10 @@ var character_profile: Dictionary = {}
 # Gender change is a consumed item, never a free UI toggle.
 const GENDER_CHANGE_CARD_PRICE: int = 200
 const INVENTORY_CAPACITY: int = 200
-const CLOTHING_SLOTS: Array[String] = ["headwear", "top", "gloves", "bottom", "shoes"]
+const CLOTHING_SLOTS: Array[String] = ["headwear", "top", "gloves", "bottom", "shoes", "back"]
 const CLOTHING_SLOT_NAMES: Dictionary = {
     "headwear": "หมวก", "top": "เสื้อ", "gloves": "ถุงมือ",
-    "bottom": "กางเกง/กระโปรง", "shoes": "รองเท้า"
+    "bottom": "กางเกง/กระโปรง", "shoes": "รองเท้า", "back": "ผ้าคลุม/ปีก"
 }
 var CLOTHING_CATALOG: Dictionary = WARDROBE.all_items()
 # Equipment IDs resolve to the skinned wardrobe in each imported model.
@@ -1929,7 +1930,7 @@ func _fit_button_caption(button: Button) -> void:
             "EquipmentSlot_top": USER_EQUIP_TOP,
             "EquipmentSlot_gloves": USER_EQUIP_GLOVE,
             "EquipmentSlot_bottom": USER_EQUIP_PANTS,
-            "EquipmentSlot_shoes": USER_EQUIP_SHOES
+            "EquipmentSlot_shoes": USER_EQUIP_SHOES, "EquipmentSlot_back": USER_EQUIP_BACK
         }
         var active_slot: String = button.name.trim_prefix("EquipmentSlot_")
         var active_item: String = str(clothing_equipped.get(active_slot, ""))
@@ -2191,10 +2192,10 @@ func build_ui() -> void:
         category_button.name = "ShopCategory_" + category_id
         shop_panel.add_child(category_button)
         shop_category_buttons[category_id] = category_button
-    for slot_id in ["all", "headwear", "top", "gloves", "bottom", "shoes"]:
+    for slot_id in ["all", "headwear", "top", "gloves", "bottom", "shoes", "back"]:
         var slot_name: String = {
             "all": "ทั้งหมด", "headwear": "หมวก", "top": "เสื้อ",
-            "gloves": "ถุงมือ", "bottom": "กางเกง", "shoes": "รองเท้า"
+            "gloves": "ถุงมือ", "bottom": "กางเกง", "shoes": "รองเท้า", "back": "ผ้าคลุม"
         }[slot_id]
         var slot_button: Button = btn(slot_name, _set_shop_clothing_slot.bind(slot_id))
         slot_button.name = "ShopClothingSlot_" + slot_id
@@ -2821,8 +2822,8 @@ func update_sizes() -> void:
     var category_width: float = (shop_half-8.0)/5.0
     for j in range(category_keys.size()):
         set_box(shop_category_buttons[category_keys[j]], shop_left_x+float(j)*category_width, 65.0, category_width-3.0, 31.0)
-    var slot_keys: Array[String] = ["all", "headwear", "top", "gloves", "bottom", "shoes"]
-    var slot_width: float = (shop_half-8.0)/6.0
+    var slot_keys: Array[String] = ["all", "headwear", "top", "gloves", "bottom", "shoes", "back"]
+    var slot_width: float = (shop_half-8.0)/7.0
     for j in range(slot_keys.size()):
         set_box(shop_slot_buttons[slot_keys[j]], shop_left_x+float(j)*slot_width, 100.0, slot_width-3.0, 29.0)
     set_box(shop_buy_title, shop_left_x+3.0, 130.0, shop_half-6.0, 25.0)
@@ -2950,15 +2951,15 @@ func update_sizes() -> void:
             var column_index: int = slot_idx if left_rail else slot_idx-3
             var rail_x: float = 12.0 if left_rail else side_w-12.0-rail_w
             set_box(character_equipment_buttons[equipment_slot], rail_x,
-                43.0+float(column_index)*rail_step, rail_w, minf(rail_step-6.0, 76.0))
+                43.0+float(column_index)*rail_step, minf(rail_w, minf(rail_step-6.0, 76.0)), minf(rail_w, minf(rail_step-6.0, 76.0)))
         info_y = 46.0+preview_h
     else:
         set_box(character_preview_frame, 12.0, 36.0, side_w-24.0, preview_h)
         set_box(bag_character_backdrop, 12.0, 36.0, side_w-24.0, preview_h)
         var row_y: float = 40.0+preview_h
         var gear_gap: float = 3.0
-        var gear_w: float = (side_w-24.0-4.0*gear_gap)/5.0
-        var gear_h: float = 48.0 if left_inner_h >= 320.0 else 37.0
+        var gear_w: float = minf((side_w-24.0-5.0*gear_gap)/6.0, 48.0 if left_inner_h >= 320.0 else 37.0)
+        var gear_h: float = gear_w
         for slot_idx in range(CLOTHING_SLOTS.size()):
             var equipment_slot: String = CLOTHING_SLOTS[slot_idx]
             set_box(character_equipment_buttons[equipment_slot], 12.0+float(slot_idx)*(gear_w+gear_gap),
@@ -3212,6 +3213,10 @@ func _real_equipment_thumbnail(item_id: String) -> Texture2D:
         return equipment_thumbnail_cache[item_id] as Texture2D
     if not REAL_CLOTHING_MESH_IDS.has(item_id):
         return null
+    var shared_icon_path: String = WARDROBE.icon_path(item_id)
+    if not shared_icon_path.is_empty() and ResourceLoader.exists(shared_icon_path):
+        equipment_thumbnail_cache[item_id] = load(shared_icon_path)
+        return equipment_thumbnail_cache[item_id] as Texture2D
     if item_id.begins_with("female_"):
         var icon_id := "female_" + WARDROBE.mesh_name(item_id).to_lower()
         var icon_path := "res://assets/ui/wardrobe/" + icon_id + ".png"
@@ -3931,7 +3936,7 @@ func refresh_character_panel() -> void:
         return
     var sex_name: String = INV_TEXT.label("gender_male" if avatar_gender == "male" else "gender_female", inventory_language)
     character_gender_label.text = "%s: %s" % [INV_TEXT.label("gender", inventory_language), sex_name]
-    character_info_label.text = "%s: %s   •   %s%d   •   EXP %d/%d\n%s: %d   •   %s: %d/5" % [
+    character_info_label.text = "%s: %s   •   %s%d   •   EXP %d/%d\n%s: %d   •   %s: %d/6" % [
         INV_TEXT.label("gender", inventory_language), sex_name,
         INV_TEXT.label("farm_level", inventory_language), farm_level, farm_xp, xp_to_next_level(),
         INV_TEXT.label("coins", inventory_language), coins,
@@ -3946,7 +3951,7 @@ func refresh_character_panel() -> void:
         var equipment_images: Dictionary = {
             "headwear": USER_EQUIP_HAT, "top": USER_EQUIP_TOP,
             "gloves": USER_EQUIP_GLOVE, "bottom": USER_EQUIP_PANTS,
-            "shoes": USER_EQUIP_SHOES
+            "shoes": USER_EQUIP_SHOES, "back": USER_EQUIP_BACK
         }
         var rendered_worn: Texture2D = _real_equipment_thumbnail(item_id) if not item_id.is_empty() else null
         var default_slot_icon: Texture2D = equipment_images[slot] as Texture2D

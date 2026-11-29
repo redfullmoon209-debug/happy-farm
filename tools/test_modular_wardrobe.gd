@@ -34,14 +34,14 @@ func check() -> void:
         if sex == "female":
             for style in ["black_red", "pink", "kungfu", "orange"]:
                 var items := {}
-                for slot in Catalog.SLOTS:
+                for slot in Catalog.BASE_SLOTS:
                     var id := Catalog.item_id(sex, style, slot)
                     items = Catalog.wear(items, id, slot)
                 v.apply_equipment(items)
-                for slot in Catalog.SLOTS:
+                for slot in Catalog.BASE_SLOTS:
                     if not v.parts[Catalog.mesh_name(items[slot])].visible:
                         problems.append("Missing "+items[slot])
-                for slot in Catalog.SLOTS:
+                for slot in Catalog.BASE_SLOTS:
                     items = Catalog.wear(items, "", slot)
                     v.apply_equipment(items)
                     if slot != "headwear" and not v.parts["Starter_"+slot].visible:

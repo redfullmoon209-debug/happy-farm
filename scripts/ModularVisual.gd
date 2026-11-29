@@ -220,7 +220,7 @@ func apply_equipment(equipped: Dictionary) -> void:
             var mesh_name := WARDROBE.mesh_name(id)
             if WARDROBE.full_set(id) and slot in ["top", "bottom"]:
                 mesh_name = mesh_name.rsplit("_", true, 1)[0] + "_" + slot
-            if not parts.has(mesh_name):
+            if not parts.has(mesh_name) and slot != "back":
                 mesh_name = "Starter_" + slot
             if parts.has(mesh_name):
                 (parts[mesh_name] as MeshInstance3D).visible = true
