@@ -25,6 +25,7 @@ var master_body: MeshInstance3D
 var original_surfaces: Array[Material] = []
 var hidden_skin: ShaderMaterial
 var model_gender: String = "female"
+var cloak_particles: CPUParticles3D
 
 func _find_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
     if node is Skeleton3D and skeleton == null:
@@ -224,6 +225,7 @@ func apply_equipment(equipped: Dictionary) -> void:
                 mesh_name = "Starter_" + slot
             if parts.has(mesh_name):
                 (parts[mesh_name] as MeshInstance3D).visible = true
+        _refresh_cloak_sparkles(str(equipped.get("back", "")) == "gear_darkcloak_back")
         return
     var active := {}
     var prefix := model_gender.capitalize() + "_Starter_"
@@ -317,3 +319,68 @@ func set_state(state: String) -> void:
         hoe_prop.visible = state == "Dig"
     if motion_controller != null:
         motion_controller.change_state(state)
+
+# Low-cost additive sprites, supported by Godot Compatibility/Web.
+func _refresh_cloak_sparkles(enabled: bool) -> void:
+    if not enabled:
+        if is_instance_valid(cloak_particles):
+            cloak_particles.emitting = false
+            cloak_particles.visible = false
+        return
+    var cape := parts.get("Back_DarkCloak") as MeshInstance3D
+    if cape == null:
+        return
+    if not is_instance_valid(cloak_particles):
+        cloak_particles = CPUParticles3D.new()
+        cloak_particles.name = "DarkCloakSparkles"
+        cloak_particles.emitting = false
+        cloak_particles.amount = 72
+        cloak_particles.lifetime = 1.7
+        cloak_particles.randomness = 0.6
+        cloak_particles.local_coords = true
+        cloak_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+        var points := PackedVector3Array()
+        # Sample real cape vertices so the effect originates on its surface.
+        for surface in cape.mesh.get_surface_count():
+            var vertices: PackedVector3Array = cape.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+            var stride := maxi(1, int(vertices.size()/96.0))
+            for i in range(0, vertices.size(), stride):
+                points.append(vertices[i])
+        if points.is_empty():
+            points.append(cape.mesh.get_aabb().get_center())
+        cloak_particles.emission_points = points
+        cloak_particles.direction = Vector3(0.0, -0.35, -1.0)
+        cloak_particles.spread = 24.0
+        cloak_particles.gravity = Vector3(0.0, 0.025, 0.0)
+        cloak_particles.initial_velocity_min = 0.035
+        cloak_particles.initial_velocity_max = 0.13
+        cloak_particles.scale_amount_min = 0.45
+        cloak_particles.scale_amount_max = 1.2
+        var ramp := Gradient.new()
+        ramp.set_color(0, Color(0.5,0.75,1.0,0.0))
+        ramp.add_point(0.18, Color(0.6,0.85,1.0,0.95))
+        ramp.add_point(0.55, Color(0.75,0.4,1.0,0.8))
+        ramp.set_color(ramp.get_point_count()-1, Color(0.35,0.2,1.0,0.0))
+        cloak_particles.color_ramp = ramp
+        var image := Image.create(32,32,false,Image.FORMAT_RGBA8)
+        for y in range(32):
+            for x in range(32):
+                var d := Vector2(x-15.5,y-15.5).length()/15.5
+                var opacity := pow(maxf(0.0,1.0-d),2.0)
+                image.set_pixel(x,y,Color(1,1,1,opacity))
+        var mat := StandardMaterial3D.new()
+        mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+        mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+        mat.vertex_color_use_as_albedo = true
+        mat.albedo_texture = ImageTexture.create_from_image(image)
+        var quad := QuadMesh.new()
+        quad.size = Vector2(0.033,0.033)
+        quad.material = mat
+        cloak_particles.mesh = quad
+        cape.add_child(cloak_particles)
+    if not cloak_particles.emitting:
+        cloak_particles.visible = true
+        cloak_particles.restart()
+        cloak_particles.emitting = true

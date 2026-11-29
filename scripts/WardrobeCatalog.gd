@@ -7,7 +7,9 @@ const SLOTS: Array[String] = ["headwear", "top", "gloves", "bottom", "shoes", "b
 const SETS: Dictionary = {
     "villager": {"th": "ชาวบ้าน", "en": "Villager"},
     "martial": {"th": "จอมยุทธ์", "en": "Martial"},
-    "survivor": {"th": "ผู้รอดชีวิต", "en": "Survival"}
+    "survivor": {"th": "ผู้รอดชีวิต", "en": "Survival"},
+    "darkrune": {"th": "เกราะทมิฬ", "en": "Dark Rune"},
+    "darkcloak": {"th": "ผ้าคลุมทมิฬ", "en": "Dark Cloak"}
 }
 const PARTS: Dictionary = {
     "headwear": {"th": "หมวก", "en": "Hat"},
@@ -46,7 +48,7 @@ const PART_NAMES = {"headwear":"Head", "top":"Top", "gloves":"Gloves", "bottom":
 
 static func full_set(id: String) -> bool:
     var parts := id.split("_")
-    return parts.size() == 3 and parts[1] in ["villager", "martial"] and parts[2] in ["top", "bottom"]
+    return parts.size() == 3 and parts[0] in ["female", "male"] and parts[1] in ["villager", "martial"] and parts[2] in ["top", "bottom"]
 
 static func mesh_name(id: String) -> String:
     if FEMALE.ITEMS.has(id):
@@ -88,7 +90,7 @@ static func restore_equipped(saved: Dictionary, owned: Dictionary, gender: Strin
     var result := {}
     for slot in ["bottom", "top", "shoes", "gloves", "headwear", "back"]:
         var id := str(saved.get(slot, ""))
-        if id.begins_with(gender + "_") and int(owned.get(id, 0)) > 0 and not mesh_name(id).is_empty():
+        if str(all_items().get(id, {}).get("gender", "")) == gender and int(owned.get(id, 0)) > 0 and not mesh_name(id).is_empty():
             if id.ends_with("_" + slot) or (full_set(id) and slot in ["top","bottom"]):
                 result = wear(result, id, slot)
     return result
@@ -119,6 +121,8 @@ static func shop_price(item_id: String) -> int:
 # Shared PNG artwork does not imply that a corresponding 3D model exists.
 static func icon_path(id: String) -> String:
     var item: Dictionary = all_items().get(id, {})
+    if str(item.get("set", "")) == "darkcloak":
+        return "res://assets/ui/wardrobe/Back/UI_Back_DarkCloak.png"
     var folders := {"villager":"Villager", "martial":"KungFu", "kungfu":"KungFu", "survivor":"OrangeSurvivor", "orange":"OrangeSurvivor", "black_red":"BlackRed", "pink":"Pink", "darkrune":"DarkRune"}
     var labels := {"headwear":"Head", "top":"Shirt", "gloves":"Gloves", "bottom":"Pants", "shoes":"Boots"}
     var folder: String = str(folders.get(str(item.get("set", "")), ""))
