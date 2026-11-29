@@ -41,7 +41,7 @@ assert not any(n.get("name") in names for n in old["nodes"]), "Already imported"
 old_nodes = {n.get("name"): n for n in old["nodes"]}
 parent = next(n for n in old["nodes"] if old["nodes"].index(old_nodes["Starter_top"]) in n.get("children", []))
 skin = old_nodes["Starter_top"]["skin"]
-assert all(old_nodes[v[1]]["skin"] == skin for v in slots.values())
+assert all(old_nodes[v[1]]["skin"] == skin for v in names.values())
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=str(src))
 chosen = {o.name:o for o in bpy.context.scene.objects if o.type=="MESH" and o.name in names}

@@ -2,7 +2,7 @@ name: Build female wardrobe test
 on:
   push:
     branches: [female-wardrobe-v2]
-    paths: ['.github/workflows/build-female-wardrobe.yml']
+    paths: ['.github/workflows/build-female-wardrobe.yml', 'tools/import_female_wardrobe_v2.py', 'scripts/**', 'tools/test_female_wardrobe_v2.gd']
   workflow_dispatch:
 permissions:
   contents: write
